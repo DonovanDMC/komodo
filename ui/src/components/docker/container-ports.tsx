@@ -85,12 +85,16 @@ export function ContainerPort({
 }: ContainerPortProps) {
   const serverAddress = useServerAddress(serverId);
 
+  // An ip set in the komodo.ports label overrides the server address
+  const labelIp = ports.find((p) => p.from_label && p.IP)?.IP;
+
   const isHttps = serverAddress?.protocol === "https:";
-  const link =
-    serverAddress &&
-    (hostPort === "443" && isHttps
-      ? `https://${serverAddress.hostname}`
-      : `http://${serverAddress.hostname}:${hostPort}`);
+  const link = labelIp
+    ? `http://${labelIp.includes(":") ? `[${labelIp}]` : labelIp}:${hostPort}`
+    : serverAddress &&
+      (hostPort === "443" && isHttps
+        ? `https://${serverAddress.hostname}`
+        : `http://${serverAddress.hostname}:${hostPort}`);
 
   const uniqueHostPorts = Array.from(
     new Set(

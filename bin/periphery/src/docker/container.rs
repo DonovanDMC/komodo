@@ -66,10 +66,19 @@ impl DockerClient {
             .unwrap_or_default(),
           ports: container
             .ports
-            .map(|ports| {
-              ports.into_iter().map(convert_port).collect()
-            })
-            .unwrap_or_default(),
+            .into_iter()
+            .flatten()
+            .map(convert_port)
+            .chain(
+              container
+                .labels
+                .as_ref()
+                .and_then(|labels| labels.get("komodo.ports"))
+                .map(|value| parse_label_ports(value))
+                .into_iter()
+                .flatten(),
+            )
+            .collect(),
           volumes: container
             .mounts
             .map(|settings| {
@@ -544,7 +553,35 @@ fn convert_port(port: bollard::config::PortSummary) -> Port {
     private_port: port.private_port,
     public_port: port.public_port,
     typ: port.typ.map(convert_port_type).unwrap_or_default(),
+    from_label: false,
   }
+}
+
+/// Parses the `komodo.ports` label, a comma separated list
+/// of `port` or `ip:port` entries. Invalid entries are skipped.
+fn parse_label_ports(value: &str) -> Vec<Port> {
+  value
+    .split(',')
+    .map(str::trim)
+    .filter(|entry| !entry.is_empty())
+    .filter_map(|entry| {
+      let (ip, port) = match entry.rsplit_once(':') {
+        Some((ip, port)) => {
+          let ip = ip.trim_start_matches('[').trim_end_matches(']');
+          (Some(ip.to_string()), port)
+        }
+        None => (None, entry),
+      };
+      let port = port.parse::<u16>().ok()?;
+      Some(Port {
+        ip,
+        private_port: port,
+        public_port: Some(port),
+        typ: PortTypeEnum::TCP,
+        from_label: true,
+      })
+    })
+    .collect()
 }
 
 fn convert_health_status(

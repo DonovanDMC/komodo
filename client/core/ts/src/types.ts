@@ -5014,6 +5014,11 @@ export interface Port {
 	/** Port exposed on the host */
 	PublicPort?: number;
 	Type?: PortTypeEnum;
+	/**
+	 * Whether this port came from the `komodo.ports` label
+	 * rather than a docker port mapping
+	 */
+	from_label?: boolean;
 }
 
 /** Container summary returned by container list apis. */

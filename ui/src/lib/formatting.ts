@@ -97,6 +97,9 @@ export function fmtUtcOffset(tz: Types.IanaTimezone): string {
 }
 
 export function fmtPortMount(port: Types.Port) {
+  if (port.from_label) {
+    return `${port.IP ? port.IP + ":" : ""}${port.PublicPort} (label)`;
+  }
   return `${port.IP ? port.IP + ":" : ""}${port.PublicPort ?? "NONE"}:${port.PrivatePort ?? "NONE"}${port.Type ? "/" + port.Type : ""}`;
 }
 

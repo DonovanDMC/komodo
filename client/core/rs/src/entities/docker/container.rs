@@ -103,6 +103,11 @@ pub struct Port {
 
   #[serde(default, rename = "Type")]
   pub typ: PortTypeEnum,
+
+  /// Whether this port came from the `komodo.ports` label
+  /// rather than a docker port mapping
+  #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+  pub from_label: bool,
 }
 
 #[typeshare]
