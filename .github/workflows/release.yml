@@ -35,7 +35,10 @@ jobs:
         id: version
         run: |
           # Upstream release commits are titled with the version, ie "2.3.3 (#1605)"
-          base=$(git log --format=%s | grep -m1 -oE '^[0-9]+\.[0-9]+\.[0-9]+' || echo 0.0.0)
+          from_commit=$(git log --format=%s | grep -m1 -oE '^[0-9]+\.[0-9]+\.[0-9]+' || echo 0.0.0)
+          # Some releases (ie 2.3.4) only bump komodo_client, so take the higher of the two
+          from_client=$(grep -m1 -oE '^version = "[0-9]+\.[0-9]+\.[0-9]+"' client/core/rs/Cargo.toml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
+          base=$(printf '%s\n' "$from_commit" $from_client | sort -V | tail -1)
           echo "version=$base-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           echo "registry=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
 
